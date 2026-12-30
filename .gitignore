@@ -9,3 +9,6 @@ coverage/
 *.local
 apps/demo/dist/
 scripts/.tmp/
+
+.superpowers/
+docs/superpowers/
