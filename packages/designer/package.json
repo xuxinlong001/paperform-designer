@@ -2,6 +2,22 @@
   "name": "paperform-designer",
   "version": "0.1.0",
   "description": "Paper-like form designer component for Vue 3",
+  "keywords": [
+    "vue3",
+    "form-designer",
+    "paper-form",
+    "element-plus",
+    "pinia"
+  ],
+  "homepage": "https://xuxinlong001.github.io/paperform-designer/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xuxinlong001/paperform-designer.git",
+    "directory": "packages/designer"
+  },
+  "bugs": {
+    "url": "https://github.com/xuxinlong001/paperform-designer/issues"
+  },
   "type": "module",
   "license": "MIT",
   "sideEffects": ["*.css"],

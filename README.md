@@ -43,10 +43,10 @@
 安装（`vue`、`pinia`、`element-plus` 为 peer 依赖）：
 
 ```bash
-pnpm add paperform-designer vue pinia element-plus
+pnpm add https://github.com/xuxinlong001/paperform-designer/releases/download/v0.1.0/paperform-designer-0.1.0.tgz vue pinia element-plus
 ```
 
-> 当前尚未发布到 npm。可先通过本地路径引用：`pnpm add ../PaperFormDesigner/packages/designer`，或直接复制 `packages/designer/src` 源码。
+> 当前未发布到 npm，通过 GitHub Release 附带的 tgz 安装；升级时把 URL 中的版本号替换为新版本即可。也可以使用本地路径引用：`pnpm add ../PaperFormDesigner/packages/designer`。
 
 最小示例：
 

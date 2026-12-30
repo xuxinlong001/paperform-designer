@@ -1,0 +1,35 @@
+name: Release Package
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check tag matches package version
+        run: |
+          PKG_VERSION=$(node -p "require('./packages/designer/package.json').version")
+          if [ "v$PKG_VERSION" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match package version v$PKG_VERSION" >&2
+            exit 1
+          fi
+      - run: pnpm --filter paperform-designer build
+      - name: Pack tarball
+        working-directory: packages/designer
+        run: npm pack
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" packages/designer/paperform-designer-*.tgz --title "${GITHUB_REF_NAME}" --generate-notes
