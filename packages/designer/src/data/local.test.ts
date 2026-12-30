@@ -158,4 +158,12 @@ describe('createLocalDataSource', () => {
     const second = await source.loadTemplate(1)
     expect(second.templateJson.name).toBe(originalName)
   })
+
+  it('reloads templates created by another adapter over the same storage', async () => {
+    const storage = memoryStorage()
+    const writer = createLocalDataSource({ storage })
+    const reader = createLocalDataSource({ storage })
+    const created = await writer.createTemplate({ name: '跨适配器模板', categoryId: 1 })
+    expect((await reader.loadTemplate(created.templateId)).name).toBe('跨适配器模板')
+  })
 })

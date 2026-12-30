@@ -104,7 +104,20 @@ export function createLocalDataSource(options: LocalDataSourceOptions = {}): Des
     return db
   }
 
-  const db = loadDb()
+  // 每次操作前从存储刷新，避免同页多个适配器实例（如路由切换）读到旧内存副本
+  let db = loadDb()
+
+  const refreshDb = () => {
+    if (!storage) return
+    try {
+      const raw = storage.getItem(storageKey)
+      if (!raw) return
+      const parsed = JSON.parse(raw) as unknown
+      if (isValidDb(parsed)) db = parsed
+    } catch {
+      // 存储不可读时保持当前内存副本
+    }
+  }
 
   const findTemplate = (templateId: number): TemplateRecord => {
     const record = db.templates[templateId]
@@ -114,10 +127,12 @@ export function createLocalDataSource(options: LocalDataSourceOptions = {}): Des
 
   return {
     async listCategories(): Promise<FormCategory[]> {
+      refreshDb()
       return cloneJson(db.categories)
     },
 
     async listTemplates(): Promise<TemplateListItem[]> {
+      refreshDb()
       const categories = new Map(db.categories.map((cat) => [cat.categoryId, cat]))
       return Object.values(db.templates)
         .sort((a, b) => a.templateId - b.templateId)
@@ -136,10 +151,12 @@ export function createLocalDataSource(options: LocalDataSourceOptions = {}): Des
     },
 
     async loadTemplate(templateId: number): Promise<TemplateRecord> {
+      refreshDb()
       return cloneJson(findTemplate(templateId))
     },
 
     async saveTemplate(payload): Promise<TemplateRecord> {
+      refreshDb()
       const existing = findTemplate(payload.templateId)
       if (existing.templateVersion !== payload.expectedVersion) {
         throw new DesignerDataError('VERSION_CONFLICT', '模板版本冲突，请重新加载')
@@ -161,6 +178,7 @@ export function createLocalDataSource(options: LocalDataSourceOptions = {}): Des
     },
 
     async createTemplate(payload): Promise<TemplateRecord> {
+      refreshDb()
       const name = (payload.name ?? '').trim()
       if (!name || payload.categoryId <= 0) {
         throw new DesignerDataError('INVALID_DATA', '模板名称和分类不能为空')
@@ -196,12 +214,14 @@ export function createLocalDataSource(options: LocalDataSourceOptions = {}): Des
     },
 
     async deleteTemplate(templateId: number): Promise<void> {
+      refreshDb()
       findTemplate(templateId)
       delete db.templates[templateId]
       persist(db)
     },
 
     async loadFieldLibrary(categoryId: number): Promise<FieldLibrary> {
+      refreshDb()
       const category = db.categories.find((cat) => cat.categoryId === categoryId)
       if (!category) throw new DesignerDataError('NOT_FOUND', '字段库不存在')
       const library = db.fieldLibrary[categoryId]
@@ -215,16 +235,19 @@ export function createLocalDataSource(options: LocalDataSourceOptions = {}): Des
     },
 
     async getCommonHeaderModule(): Promise<CommonHeaderModule | null> {
+      refreshDb()
       return db.commonHeaderModule ? cloneJson(db.commonHeaderModule) : null
     },
 
     async saveCommonHeaderModule(module: CommonHeaderModule): Promise<CommonHeaderModule> {
+      refreshDb()
       db.commonHeaderModule = cloneJson(module)
       persist(db)
       return cloneJson(db.commonHeaderModule)
     },
 
     async resetCommonHeaderModule(): Promise<void> {
+      refreshDb()
       db.commonHeaderModule = null
       persist(db)
     }
