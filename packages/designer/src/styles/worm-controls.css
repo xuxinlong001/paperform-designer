@@ -1,0 +1,562 @@
+/*!
+ * 摘自 @worm-print-platform/core@1.7.0 dist/styles/designer.css
+ * Copyright (c) 2026 worm <liu_long_qqcom@qq.com> · SPDX-License-Identifier: MIT
+ * 仅保留 .pd-* 属性台原生控件样式；避免整包 designer.css 的画布全局类（.canvas-scroll/.canvas-area 等）
+ * 与本项目设计器布局冲突。其余设计令牌由 theme.css 提供。
+ */
+/* 打印设计器原生控件样式：仅 HTML/CSS，不依赖 UI 组件库 */
+.pd-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--pd-text, #303133);
+}
+.pd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pd-label {
+  font-size: var(--pd-font-size-hint);
+  color: var(--pd-text-muted, #909399);
+  /* 帮助图标的气泡以标签左边缘为基准定位：图标紧跟在变长的标签文字后面，
+     若以图标自身为基准，长标签会把气泡顶出属性台右边界被 overflow:hidden 裁掉。
+     同时用 flex 让文字与图标垂直居中对齐（在 .pd-field 的纵向 flex 里，
+     inline-flex 会被块化成 flex，宽度仍占满一行，不改变原有排版）。 */
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  /* 标签行右端留给「恢复默认值」图标：文字与说明包在 .pd-label-t 里靠左，图标靠右 */
+  justify-content: space-between;
+  gap: var(--pd-space-6);
+}
+/* 标签文字与说明图标的容器：不加这层，space-between 会把单个字符也当成 flex 项目散开 */
+.pd-label-t {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+/* 「恢复默认值」：常驻，等于该层出厂值时置灰（灰＝没什么可恢复） */
+.pd-reset-btn {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: var(--pd-border-width) solid transparent;
+  border-radius: var(--pd-radius-sm);
+  background: transparent;
+  color: var(--pd-text-faint, #b4b9c4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color .14s ease, border-color .14s ease, background .14s ease;
+}
+.pd-reset-btn.is-dirty {
+  color: var(--pd-text);
+}
+.pd-reset-btn:hover {
+  color: var(--pd-accent);
+  border-color: var(--pd-accent);
+  background: var(--pd-accent-soft);
+}
+/* 字段下方的说明文字（各属性分组共用） */
+.pd-hint {
+  margin: 2px 0 6px;
+  color: var(--pd-text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+/* 字段说明图标（.pd-label 之后）：说明不常驻行内，悬浮或点击聚焦时才浮出。
+   字形走 ::before 的 content，不进 textContent —— 属性搜索与用例按标签文本匹配才不会失配。 */
+.pd-help {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-left: 4px;
+  padding: 0;
+  border: 1px solid var(--pd-border, #d9dde6);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pd-text-muted, #909399);
+  font-size: 9px;
+  line-height: 1;
+  cursor: help;
+}
+.pd-help::before {
+  content: "?";
+  font-weight: 600;
+}
+.pd-help:hover,
+.pd-help:focus-visible {
+  border-color: var(--pd-accent, #165DFF);
+  color: var(--pd-accent, #165DFF);
+}
+.pd-help::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 120;
+  width: 196px;
+  padding: 5px 7px;
+  border-radius: 4px;
+  background: rgba(30, 35, 48, .88);
+  color: var(--pd-primitive-neutral-0);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .15s ease;
+}
+.pd-help:hover::after,
+.pd-help:focus::after {
+  opacity: 1;
+  visibility: visible;
+}
+/* 会被容器裁剪的悬浮提示（页签列表、素材台侧栏）改由 JS 挂 fixed 浮层：
+   类名与定位由组件负责，形态只在这里声明一次，canvas 与 Common 共用。 */
+.pd-hover-tip {
+  position: fixed;
+  z-index: 9999;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgba(42, 46, 55, 0.92);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.4;
+  /* 不写死 nowrap：长字段名的整条「中文名 (变量名)」可以宽过视口，
+     换行 + max-width 才让全文始终可读；短提示仍按内容宽度保持一行。
+     width: max-content 是必需的——只设 left 时 shrink-to-fit 的可用宽会被算成「视口 - left」，
+     右侧元素（页签操作按钮）的气泡会被压成多行。 */
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  /* 图层提示词是多行文本：保留换行、仍按需换行；单行提示形态不变 */
+  white-space: pre-line;
+  pointer-events: none;
+}
+.pd-input,
+.pd-select,
+textarea.pd-input {
+  width: 100%;
+  height: 26px;
+  min-height: 26px;
+  padding: 3px 6px;
+  border: 1px solid var(--pd-border, #d9dde6);
+  border-radius: 6px;
+  background: var(--pd-input-bg, #fff);
+  color: inherit;
+  font: inherit;
+  box-sizing: border-box;
+  transition: border-color .14s ease, box-shadow .14s ease;
+}
+.pd-input:hover,
+.pd-select:hover {
+  border-color: var(--pd-text-faint, #b4b9c4);
+}
+textarea.pd-input {
+  height: auto;
+  min-height: 48px;
+  resize: vertical;
+}
+.pd-input:focus,
+.pd-select:focus {
+  outline: none;
+  border-color: var(--pd-accent, #165DFF);
+  box-shadow: 0 0 0 2px rgb(22 93 255 / 12%);
+}
+.pd-select {
+  appearance: auto;
+}
+.pd-switch {
+  appearance: none;
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--pd-border, #dcdfe6);
+  border-radius: var(--pd-radius-pill);
+  background: #dcdfe6;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.pd-switch:checked {
+  background: var(--pd-accent, #165DFF);
+  border-color: var(--pd-accent, #165DFF);
+}
+.pd-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.pd-switch:checked::after {
+  transform: translateX(14px);
+}
+.pd-range {
+  width: 100%;
+  accent-color: var(--pd-accent, #165DFF);
+}
+.pd-radio-group,
+.pd-checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* 两列网格布局：选项每行两个（如内容旋转角度） */
+.pd-radio-group--2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.pd-radio-group--2col > .pd-radio {
+  width: 60%;
+  justify-content: flex-start;
+}
+.pd-radio,
+.pd-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--pd-border, #d9dde6);
+  border-radius: 6px;
+  background: var(--pd-input-bg, #fff);
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease, color .14s ease;
+}
+.pd-radio:has(input:checked),
+.pd-checkbox:has(input:checked) {
+  color: var(--pd-accent, #165DFF);
+  border-color: var(--pd-accent, #165DFF);
+  background: rgb(22 93 255 / 6%);
+}
+.pd-button-group {
+  display: inline-flex;
+  gap: 4px;
+}
+.pd-button,
+.pd-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 3px 8px;
+  border: 1px solid var(--pd-border, #d9dde6);
+  border-radius: 6px;
+  background: var(--pd-bg, #f4f6fa);
+  color: var(--pd-text, #2a2e37);
+  font: inherit;
+  cursor: pointer;
+  transition: background .14s ease, border-color .14s ease, color .14s ease;
+}
+.pd-button:hover {
+  background: var(--pd-sidebar-hover, #f0f3f9);
+  border-color: var(--pd-text-faint, #b4b9c4);
+}
+.pd-button.primary {
+  background: var(--pd-accent, #165DFF);
+  border-color: var(--pd-accent, #165DFF);
+  color: #fff;
+}
+.pd-button.danger {
+  background: #f56c6c;
+  border-color: #f56c6c;
+  color: #fff;
+}
+.pd-button.small {
+  min-height: 22px;
+  padding: 1px 6px;
+  font-size: 11px;
+}
+.pd-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.pd-tabs {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pd-tab-bar {
+  display: flex;
+  gap: 4px;
+  padding: 8px 12px 0;
+  border-bottom: 1px solid var(--pd-border-soft, #ebeef5);
+}
+.pd-tab {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 5px 5px 0 0;
+  background: transparent;
+  transition: color .14s ease, background .14s ease;
+}
+.pd-tab-bar .pd-tab:hover {
+  color: var(--pd-text, #2a2e37);
+  background: var(--pd-sidebar-hover, #f0f3f9);
+}
+.pd-tab.active {
+  color: var(--pd-accent, #165DFF);
+  border-bottom-color: var(--pd-accent, #165DFF);
+  background: transparent;
+  font-weight: 600;
+}
+.pd-tab-pane {
+  min-height: 0;
+  overflow: auto;
+}
+.pd-divider {
+  margin: 6px 0;
+  font-size: 11px;
+  color: var(--pd-text-muted, #909399);
+}
+.pd-empty {
+  margin: 16px 0;
+  color: var(--pd-text-muted, #909399);
+  text-align: center;
+}
+
+/* 颜色选择器（移植自 worm-print-platform plugin-kit color-picker.ts + designer.css，MIT）
+ * 来源与许可：THIRD_PARTY_NOTICES.md */
+.color-picker {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.preset-color-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 26px;
+  padding: 2px 6px 2px 3px;
+  border: 1px solid var(--pd-border, #d9dde6);
+  border-radius: 6px;
+  background: var(--pd-surface, #fff);
+  color: var(--pd-text, #2a2e37);
+  font: inherit;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.preset-color-trigger:hover:not(:disabled),
+.preset-color-trigger[aria-expanded='true'] {
+  border-color: var(--pd-accent, #165DFF);
+}
+.preset-color-trigger:focus-visible {
+  outline: none;
+  border-color: var(--pd-accent, #165DFF);
+  box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.12);
+}
+.preset-color-trigger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.preset-color-swatch {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(23, 32, 60, 0.16);
+  border-radius: 4px;
+  box-sizing: border-box;
+  background-image: linear-gradient(45deg, #e9ecef 25%, transparent 25%, transparent 75%, #e9ecef 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+}
+.preset-color-panel {
+  position: fixed;
+  z-index: 3000;
+  width: 190px;
+  padding: 10px;
+  border: 1px solid var(--pd-border, #d9dde6);
+  border-radius: 8px;
+  background: var(--pd-surface, #fff);
+  color: var(--pd-text, #2a2e37);
+  box-shadow: 0 8px 24px rgba(23, 32, 60, 0.16);
+  box-sizing: border-box;
+}
+.picker-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.picker-current {
+  flex: 0 0 26px;
+  height: 24px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 5px;
+  background-image: linear-gradient(45deg, #e9ecef 25%, transparent 25%, transparent 75%, #e9ecef 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+  box-sizing: border-box;
+}
+.picker-current.is-empty {
+  position: relative;
+  background-color: #fff;
+  background-image: none;
+}
+.picker-current.is-empty::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.7px),
+    #e53e3e calc(50% - 0.7px),
+    #e53e3e calc(50% + 0.7px),
+    transparent calc(50% + 0.7px)
+  );
+  border-radius: 3px;
+}
+.picker-hex {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--pd-border, #d9dde6);
+  border-radius: 5px;
+  background: var(--pd-input-bg, #fff);
+  color: var(--pd-text, #2a2e37);
+  font: inherit;
+  font-size: 11px;
+  text-transform: uppercase;
+  box-sizing: border-box;
+}
+.picker-hex::placeholder {
+  color: var(--pf-text-muted, #5f6673);
+  text-transform: none;
+}
+.picker-hex:focus {
+  outline: none;
+  border-color: var(--pd-accent, #165DFF);
+  box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.12);
+}
+.picker-area {
+  position: relative;
+  height: 100px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  background:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, hsl(var(--picker-hue, 0deg) 100% 50%));
+}
+.picker-area:focus-visible {
+  outline: 2px solid var(--pd-accent, #165DFF);
+  outline-offset: 1px;
+}
+.picker-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.picker-hue {
+  width: 100%;
+  height: 14px;
+  margin: 10px 0 0;
+  appearance: none;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 999px;
+  background: linear-gradient(to right, red, #ff0, #0f0, #0ff, #00f, #f0f, red);
+  cursor: pointer;
+}
+.picker-hue::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.45);
+}
+.picker-hue::-moz-range-thumb {
+  width: 8px;
+  height: 8px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.45);
+}
+.picker-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: var(--pf-text-muted, #5f6673);
+}
+.picker-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--pf-text-muted, #5f6673);
+  cursor: pointer;
+}
+.picker-clear:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--pd-danger, #e53e3e);
+}
+.picker-clear:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.preset-color-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+.preset-color-item {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 5px;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.preset-color-item:hover {
+  transform: translateY(-1px);
+}
+.preset-color-item.active {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--pd-accent, #165DFF);
+}
+.preset-color-item:focus-visible {
+  outline: 2px solid var(--pd-accent, #165DFF);
+  outline-offset: 2px;
+}

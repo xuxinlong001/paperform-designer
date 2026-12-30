@@ -1,0 +1,139 @@
+/* 共享设计令牌与基础控件（FormDialog / DesignerPageDialog 使用） */
+:root {
+  --adm-panel-radius: 8px;
+  --adm-row-h: 34px;
+  --adm-control-h: 30px;
+  --adm-font-xs: 11px;
+  --adm-font-sm: 12px;
+  --adm-font-base: 13px;
+  --adm-font-md: 14px;
+  --adm-font-lg: 16px;
+  --pf-success: #15803d;
+  --pf-success-soft: rgba(21, 128, 61, 0.1);
+  --pf-warning: #b45309;
+  --pf-warning-soft: rgba(180, 83, 9, 0.1);
+  --pf-info: #2563eb;
+  --pf-info-soft: rgba(37, 99, 235, 0.09);
+  --pf-danger-soft: rgba(229, 62, 62, 0.09);
+  --adm-surface-soft: #f8f9fb;
+  --adm-surface-hover: #f4f7fc;
+  --adm-surface-active: #eef4ff;
+  --adm-border-soft: #e6e9f0;
+  --adm-shadow-pop: 0 12px 34px rgba(15, 23, 42, 0.16);
+  --adm-shadow-panel: 0 8px 22px rgba(15, 23, 42, 0.1);
+}
+
+.adm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: var(--adm-control-h);
+  padding: 0 11px;
+  border: 1px solid var(--pf-border, #d9dde6);
+  border-radius: 6px;
+  background: var(--pf-surface, #ffffff);
+  color: var(--pf-text, #2a2e37);
+  font: inherit;
+  font-size: var(--adm-font-base);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+.adm-btn:hover:not(:disabled) {
+  border-color: #b9c3d3;
+  background: var(--adm-surface-hover);
+}
+.adm-btn:active:not(:disabled) {
+  background: #edf1f8;
+}
+.adm-btn:focus-visible {
+  outline: 2px solid var(--pf-accent, #165dff);
+  outline-offset: 1px;
+}
+.adm-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.adm-btn.primary {
+  border-color: var(--pf-accent, #165dff);
+  background: var(--pf-accent, #165dff);
+  color: #ffffff;
+}
+.adm-btn.primary:hover:not(:disabled) {
+  border-color: #0e4ed6;
+  background: #0e4ed6;
+}
+.adm-btn.primary:active:not(:disabled) {
+  background: #0b44bd;
+}
+.adm-btn.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--pf-text-secondary, #4b5260);
+}
+.adm-btn.ghost:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--adm-surface-hover);
+  color: var(--pf-text, #2a2e37);
+}
+.adm-btn.danger {
+  border-color: rgba(229, 62, 62, 0.35);
+  color: var(--pf-danger, #e53e3e);
+  background: var(--pf-surface, #ffffff);
+}
+.adm-btn.danger:hover:not(:disabled) {
+  border-color: var(--pf-danger, #e53e3e);
+  background: var(--pf-danger-soft);
+}
+.adm-btn.primary.danger {
+  border-color: var(--pf-danger, #e53e3e);
+  background: var(--pf-danger, #e53e3e);
+  color: #ffffff;
+}
+.adm-btn.primary.danger:hover:not(:disabled) {
+  background: #c53030;
+  border-color: #c53030;
+}
+.adm-btn.sm {
+  height: 26px;
+  padding: 0 8px;
+  font-size: var(--adm-font-sm);
+}
+.adm-btn.icon {
+  width: var(--adm-control-h);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--pf-text-muted, #5f6673);
+}
+.adm-btn.icon:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--adm-surface-hover);
+  color: var(--pf-accent, #165dff);
+}
+.adm-btn.icon.danger:hover:not(:disabled) {
+  color: var(--pf-danger, #e53e3e);
+  background: var(--pf-danger-soft);
+}
+.adm-btn.icon.sm {
+  width: 26px;
+  height: 26px;
+}
+
+.adm-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd3df transparent;
+}
+.adm-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.adm-scroll::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: #cbd3df;
+}
+.adm-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
