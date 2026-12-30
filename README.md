@@ -257,4 +257,4 @@ pnpm screenshots                                # 终端 B：重新生成 docs/s
 
 本项目基于 [MIT License](./LICENSE) 开源。
 
-第三方组件许可与说明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。仓库不引入外部 CDN、在线字体或统计埋点。
+仓库不引入外部 CDN、在线字体或统计埋点。
