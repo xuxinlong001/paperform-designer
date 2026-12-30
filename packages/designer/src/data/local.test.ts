@@ -150,6 +150,28 @@ describe('createLocalDataSource', () => {
     expect((await source.loadTemplate(created.templateId)).name).toBe('内存模板')
   })
 
+  it('keeps in-memory changes when storage writes fail after seeding', async () => {
+    const storage = memoryStorage()
+    const source = createLocalDataSource({ storage })
+    // 首次读取后存储中已有合法种子数据
+    await source.listTemplates()
+    storage.setItem = () => {
+      const error = new Error('quota')
+      error.name = 'QuotaExceededError'
+      throw error
+    }
+    const created = await source.createTemplate({ name: '写失败模板', categoryId: 1 })
+    const list = await source.listTemplates()
+    expect(list.some((item) => item.templateId === created.templateId)).toBe(true)
+    expect((await source.loadTemplate(created.templateId)).name).toBe('写失败模板')
+    const saved = await source.saveTemplate({
+      templateId: created.templateId,
+      expectedVersion: created.templateVersion,
+      templateJson: created.templateJson
+    })
+    expect(saved.templateVersion).toBe(2)
+  })
+
   it('returns deep copies isolated from stored data', async () => {
     const source = createLocalDataSource({ storage: memoryStorage() })
     const first = await source.loadTemplate(1)

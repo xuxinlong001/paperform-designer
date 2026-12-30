@@ -81,7 +81,7 @@ pnpm dev
 |---|---|---|---|
 | `templateId` | `number` | 必填 | 要加载/编辑的模板 ID |
 | `dataSource` | `DesignerDataSource` | `createLocalDataSource()` | 数据源；默认读写浏览器 localStorage |
-| `readonly` | `boolean` | `false` | 只读模式：禁止保存与保存基础表头 |
+| `readonly` | `boolean` | `false` | 只读模式：禁止画布/素材台/属性台编辑与保存（仍可预览、查看 JSON、重新加载） |
 | `showHeader` | `boolean` | `true` | 是否渲染顶部标题栏与保存/预览等按钮 |
 | `height` | `string \| number` | `'100%'` | 组件高度（数字按 px 处理），需给定高度才能撑开画布 |
 

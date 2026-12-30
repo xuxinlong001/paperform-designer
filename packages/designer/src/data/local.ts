@@ -75,10 +75,16 @@ export function createLocalDataSource(options: LocalDataSourceOptions = {}): Des
   const storage = resolveStorage(options)
   const seedOption = options.seed
 
+  // 最近一次与存储同步（读取或写入成功）的原始 JSON；写入失败时保持旧值，
+  // 使 refreshDb 不会用旧快照覆盖尚未落盘的内存修改。
+  let lastSyncedRaw: string | null = null
+
   const persist = (db: LocalDb) => {
     if (!storage) return
     try {
-      storage.setItem(storageKey, JSON.stringify(db))
+      const serialized = JSON.stringify(db)
+      storage.setItem(storageKey, serialized)
+      lastSyncedRaw = serialized
     } catch {
       // keep in-memory db usable when storage writes fail
     }
@@ -90,7 +96,10 @@ export function createLocalDataSource(options: LocalDataSourceOptions = {}): Des
         const raw = storage.getItem(storageKey)
         if (raw) {
           const parsed = JSON.parse(raw) as unknown
-          if (isValidDb(parsed)) return parsed
+          if (isValidDb(parsed)) {
+            lastSyncedRaw = raw
+            return parsed
+          }
         }
       } catch {
         // corrupt or unreadable data falls through to reseeding
@@ -111,9 +120,12 @@ export function createLocalDataSource(options: LocalDataSourceOptions = {}): Des
     if (!storage) return
     try {
       const raw = storage.getItem(storageKey)
-      if (!raw) return
+      if (raw === null || raw === lastSyncedRaw) return
       const parsed = JSON.parse(raw) as unknown
-      if (isValidDb(parsed)) db = parsed
+      if (isValidDb(parsed)) {
+        db = parsed
+        lastSyncedRaw = raw
+      }
     } catch {
       // 存储不可读时保持当前内存副本
     }

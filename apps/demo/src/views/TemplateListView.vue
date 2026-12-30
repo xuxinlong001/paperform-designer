@@ -140,13 +140,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function isValidTemplateJson(value: unknown): value is FormTemplate {
+  if (!isRecord(value)) return false
+  if (!Array.isArray(value.elements) || !value.elements.every((item) => isRecord(item))) {
+    return false
+  }
+  if (!isRecord(value.fields) || !Object.values(value.fields).every((item) => isRecord(item))) {
+    return false
+  }
+  if (value.page !== undefined && !isRecord(value.page)) return false
+  return true
+}
+
 function extractTemplateJson(parsed: unknown): FormTemplate | null {
   if (!isRecord(parsed)) return null
-  if (isRecord(parsed.templateJson)) return parsed.templateJson as unknown as FormTemplate
-  if (Array.isArray(parsed.elements) && isRecord(parsed.fields)) {
-    return parsed as unknown as FormTemplate
+  if (isRecord(parsed.templateJson)) {
+    return isValidTemplateJson(parsed.templateJson) ? parsed.templateJson : null
   }
-  return null
+  return isValidTemplateJson(parsed) ? parsed : null
 }
 
 function defaultPage(): TemplatePage {

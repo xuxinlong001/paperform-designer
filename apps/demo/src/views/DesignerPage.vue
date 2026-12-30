@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { PaperFormDesigner } from 'paperform-designer'
@@ -7,6 +7,8 @@ import { dataSource } from '../dataSource'
 
 const route = useRoute()
 const router = useRouter()
+
+const lastError = ref('')
 
 const templateId = computed<number | null>(() => {
   const raw = Array.isArray(route.params.templateId)
@@ -17,12 +19,13 @@ const templateId = computed<number | null>(() => {
 })
 
 function onError(message: string) {
+  lastError.value = message
   ElMessage.error(message)
 }
 </script>
 
 <template>
-  <div class="designer-host">
+  <div class="designer-host" :data-last-error="lastError || undefined">
     <PaperFormDesigner
       v-if="templateId != null"
       :key="templateId"

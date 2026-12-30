@@ -73,6 +73,49 @@ async function main() {
     )
     console.log('PASS 3 保存后版本 v2 且刷新后保持')
 
+    // 3b. 版本冲突：保存失败时触发 error 事件，且不覆盖存储中的较新版本
+    await evaluate(
+      cdp,
+      `(() => {
+        const raw = localStorage.getItem('paperform-designer:db:v1')
+        const db = JSON.parse(raw)
+        db.templates['1'].templateVersion = 99
+        localStorage.setItem('paperform-designer:db:v1', JSON.stringify(db))
+        return true
+      })()`
+    )
+    await click(cdp, '[data-testid="header-save"]')
+    await waitFor(
+      cdp,
+      `(document.querySelector('[data-last-error]')?.getAttribute('data-last-error') || '').includes('版本冲突')`,
+      15000,
+      '保存冲突触发 error 事件'
+    )
+    const versionAfterConflict = await evaluate(
+      cdp,
+      `(document.querySelector('[data-testid="header-version"]')?.textContent || '').trim()`
+    )
+    assert(versionAfterConflict === 'v2', '冲突后本地版本仍为 v2')
+    await evaluate(
+      cdp,
+      `(() => {
+        const raw = localStorage.getItem('paperform-designer:db:v1')
+        const db = JSON.parse(raw)
+        db.templates['1'].templateVersion = 2
+        localStorage.setItem('paperform-designer:db:v1', JSON.stringify(db))
+        return true
+      })()`
+    )
+    await cdp.send('Page.reload')
+    await waitFor(cdp, `!!document.querySelector('.designer-page .paper')`, 30000, '冲突恢复后画布渲染')
+    await waitFor(
+      cdp,
+      `(document.querySelector('[data-testid="header-version"]')?.textContent || '').trim() === 'v2'`,
+      15000,
+      '冲突恢复后版本 v2'
+    )
+    console.log('PASS 3b 保存冲突触发 error 事件且不覆盖版本')
+
     // 4. 规则面板
     await click(cdp, '[data-testid="prop-tab-rules"]')
     await waitFor(cdp, `!!document.querySelector('[data-testid="rules-panel"]')`, 15000, '规则面板')
@@ -202,7 +245,33 @@ async function main() {
     assert(exported !== null, '导出文件应包含 elements 数组')
     console.log('PASS 8 导出 JSON 可解析')
 
-    // 9. 导入 JSON
+    // 9. 导入 JSON（先验证非法 JSON 被拒绝）
+    const INVALID_IMPORT_FILE = resolve(TMP_DIR, 'import-invalid.json')
+    writeFileSync(
+      INVALID_IMPORT_FILE,
+      JSON.stringify({ templateJson: { elements: 'x', fields: [] } }),
+      'utf8'
+    )
+    const findImportInput = async () => {
+      const dom = await cdp.send('DOM.getDocument', { depth: -1 })
+      const found = await cdp.send('DOM.querySelector', {
+        nodeId: dom.root.nodeId,
+        selector: 'input[data-testid="template-import-input"]'
+      })
+      if (!found.nodeId) throw new Error('未找到导入文件输入框')
+      return found.nodeId
+    }
+    await cdp.send('DOM.setFileInputFiles', {
+      nodeId: await findImportInput(),
+      files: [INVALID_IMPORT_FILE]
+    })
+    await waitFor(
+      cdp,
+      `Array.from(document.querySelectorAll('.el-message')).some((el) => (el.textContent || '').includes('JSON 格式无效'))`,
+      10000,
+      '非法 JSON 导入提示'
+    )
+    assert((await cardCount(cdp)) === 3, '非法 JSON 不应新增模板')
     const a4Page = {
       widthMm: 210,
       heightMm: 297,
@@ -226,13 +295,10 @@ async function main() {
       ),
       'utf8'
     )
-    const doc = await cdp.send('DOM.getDocument', { depth: -1 })
-    const { nodeId } = await cdp.send('DOM.querySelector', {
-      nodeId: doc.root.nodeId,
-      selector: 'input[data-testid="template-import-input"]'
+    await cdp.send('DOM.setFileInputFiles', {
+      nodeId: await findImportInput(),
+      files: [IMPORT_FILE]
     })
-    if (!nodeId) throw new Error('未找到导入文件输入框')
-    await cdp.send('DOM.setFileInputFiles', { nodeId, files: [IMPORT_FILE] })
     // 导入成功后演示应用自动跳转到设计器页
     await waitFor(cdp, `location.hash.startsWith('#/designer/')`, 20000, '导入后跳转设计器')
     await waitFor(

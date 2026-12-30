@@ -328,7 +328,9 @@ async function handleSave() {
     ElMessage.success(store.notice)
     if (store.template) emit('saved', store.template)
   } catch (err) {
-    ElMessage.error(errorText(err))
+    const message = errorText(err)
+    emit('error', message)
+    ElMessage.error(message)
   }
 }
 
@@ -384,11 +386,13 @@ function openJsonDialog() {
 
 /* ---------- 页面属性 ---------- */
 function openPageDialog() {
+  if (props.readonly) return
   contextMenu.value.visible = false
   pageDialogOpen.value = true
 }
 
 function onPagePaperSizeChange(event: Event) {
+  if (props.readonly) return
   const paperSize = (event.target as HTMLSelectElement).value as PaperSizeKey
   if (paperSize === 'Custom') {
     store.updatePageConfig({ paperSize: 'Custom' })
@@ -398,11 +402,13 @@ function onPagePaperSizeChange(event: Event) {
 }
 
 function onPageOrientationChange(orientation: 'portrait' | 'landscape') {
+  if (props.readonly) return
   if (pageConfig.value.orientation === orientation) return
   store.updatePageConfig(applyPaperPreset(pageConfig.value, { orientation }))
 }
 
 function onPageDimensionChange(axis: 'widthMm' | 'heightMm', event: Event) {
+  if (props.readonly) return
   const raw = Number((event.target as HTMLInputElement).value)
   if (!Number.isFinite(raw)) return
   const value = clamp(Math.round(raw * 100) / 100, 20, 2000)
@@ -418,6 +424,7 @@ function onPageDimensionChange(axis: 'widthMm' | 'heightMm', event: Event) {
 }
 
 function onPageMarginChange(side: keyof PageMargins, event: Event) {
+  if (props.readonly) return
   const raw = Number((event.target as HTMLInputElement).value)
   if (!Number.isFinite(raw)) return
   const value = clamp(Math.round(raw * 100) / 100, 0, 200)
@@ -426,6 +433,7 @@ function onPageMarginChange(side: keyof PageMargins, event: Event) {
 }
 
 function onPageBackgroundChange(value: string | undefined) {
+  if (props.readonly) return
   const raw = value?.trim() ?? ''
   // 清除颜色时恢复默认白色，保证页面背景始终有效
   const color = /^#[0-9a-fA-F]{6}$/.test(raw) || /^#[0-9a-fA-F]{3}$/.test(raw) ? raw : '#ffffff'
@@ -434,6 +442,7 @@ function onPageBackgroundChange(value: string | undefined) {
 
 /* ---------- 素材台 / 拖拽放置与绑定 ---------- */
 function setDragPayload(event: DragEvent, payload: MaterialPayload) {
+  if (props.readonly) return
   activeDrag.value = payload
   fallbackDragPayload = payload
   if (event.dataTransfer) {
@@ -649,6 +658,10 @@ function dropPositionMm(event: { clientX: number; clientY: number }): { x: numbe
 
 function onCanvasDrop(event: DragEvent) {
   dragOver.value = false
+  if (props.readonly) {
+    clearDragState()
+    return
+  }
   const payload = readDragPayload(event)
   if (!payload) {
     clearDragState()
@@ -706,7 +719,7 @@ function suppressCanvasClickOnce() {
 }
 
 function beginPointer(event: PointerEvent, el: TemplateElement, mode: 'move' | 'resize', edge: ResizeEdge = 'se') {
-  if (event.button !== 0) return
+  if (event.button !== 0 || props.readonly) return
   event.preventDefault()
   if (mode === 'move' && el.type === 'field' && fieldElementWidget(el) === 'table') {
     selectedCell.value = null
@@ -888,6 +901,7 @@ onBeforeUnmount(() => {
 
 /* ---------- 右键菜单与快捷键 ---------- */
 function showContextMenu(event: MouseEvent, targetId: string | null) {
+  if (props.readonly) return
   const menuW = 204
   const menuH = targetId ? 580 : 170
   contextMenu.value = {
@@ -1111,6 +1125,10 @@ function onKeyDown(event: KeyboardEvent) {
     }
     return
   }
+  if (props.readonly) {
+    if (event.key === 'Escape') clearSelection()
+    return
+  }
   if (isTypingTarget(event.target)) return
   const mod = event.ctrlKey || event.metaKey
   const key = event.key.toLowerCase()
@@ -1243,7 +1261,7 @@ function setTextEditRef(el: unknown) {
 }
 
 function startTextEdit(el: TextElement) {
-  if (el.locked) return
+  if (props.readonly || el.locked) return
   store.selectElement(el.id)
   editingTextId.value = el.id
   textDraft.value = el.text ?? ''
@@ -1326,7 +1344,9 @@ async function handleSaveCommonHeader() {
     await store.saveSelectedCommonHeader()
     ElMessage.success(store.notice || '已保存为基础表头')
   } catch (err) {
-    ElMessage.error(errorText(err))
+    const message = errorText(err)
+    emit('error', message)
+    ElMessage.error(message)
   }
 }
 
@@ -1339,7 +1359,9 @@ async function handleResetCommonHeader() {
     await store.resetCommonHeaderModule()
     ElMessage.success(store.notice || '已恢复默认基础表头')
   } catch (err) {
-    ElMessage.error(errorText(err))
+    const message = errorText(err)
+    emit('error', message)
+    ElMessage.error(message)
   }
 }
 
@@ -1362,7 +1384,7 @@ function onDesignTableCellFieldSelect(el: TemplateElement, r: number, c: number,
 </script>
 
 <template>
-  <div class="designer-page" :style="rootStyle">
+  <div class="designer-page" :class="{ 'is-readonly': props.readonly }" :style="rootStyle">
     <DesignerHeader
       v-if="showHeader"
       :readonly="props.readonly"
@@ -1751,6 +1773,12 @@ function onDesignTableCellFieldSelect(el: TemplateElement, r: number, c: number,
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.designer-page.is-readonly .canvas-element,
+.designer-page.is-readonly .material-panel,
+.designer-page.is-readonly .right-panel {
+  pointer-events: none;
 }
 
 .designer-body {
