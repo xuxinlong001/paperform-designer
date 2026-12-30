@@ -19,6 +19,7 @@ export type {
   FieldLibraryNode,
   FieldLibrary,
   CommonHeaderModule,
+  TemplatePage,
   TemplateElement,
   FieldDef,
   FieldValue,
