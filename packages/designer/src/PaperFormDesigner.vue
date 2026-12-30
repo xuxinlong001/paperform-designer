@@ -1728,11 +1728,7 @@ function onDesignTableCellFieldSelect(el: TemplateElement, r: number, c: number,
       :background-color-change="onPageBackgroundChange"
     />
 
-    <DesignerPreviewDialog
-      v-model:open="previewOpen"
-      :page-config="pageConfig"
-      :preview-values="previewValues"
-    />
+    <DesignerPreviewDialog v-model:open="previewOpen" :page-config="pageConfig" />
 
     <DesignerJsonDialog v-model:open="jsonOpen" :template-json-text="templateJsonText" />
   </div>
