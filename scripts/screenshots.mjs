@@ -28,7 +28,17 @@ async function main() {
       `!!document.querySelector('.designer-page .paper') && document.querySelectorAll('[data-testid^="designer-el-"]').length > 0`,
       30000
     )
-    await sleep(800)
+    // 先选中表格元素，再点击表格内的绑定字段，让右侧属性台展示字段属性
+    const nameField = '[data-testid="designer-cell-field-onboardingForm-0-1-employeeName"]'
+    await click(cdp, nameField)
+    await sleep(200)
+    await click(cdp, nameField)
+    await waitFor(
+      cdp,
+      `document.querySelector('[data-testid="selected-field-code"]')?.textContent === 'employeeName'`,
+      15000
+    )
+    await sleep(500)
     await screenshot(cdp, resolve(OUT_DIR, '02-designer.png'))
     console.log('已截图 02-designer.png')
 
