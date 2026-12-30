@@ -1,0 +1,1 @@
+export const PAPERFORM_DESIGNER_VERSION = '0.1.0'
