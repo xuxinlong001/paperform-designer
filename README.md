@@ -102,7 +102,7 @@ pnpm dev
 
 ## 数据适配器
 
-所有数据读写均经由 `DesignerDataSource` 接口，默认实现 `createLocalDataSource()` 将数据保存在浏览器 `localStorage`（键名 `paperform-designer:db:v1`，导出常量 `LOCAL_DATA_STORAGE_KEY`），首次使用自动写入合成示例数据（3 个分类、3 个模板）。
+所有数据读写均经由 `DesignerDataSource` 接口，默认实现 `createLocalDataSource()` 将数据保存在浏览器 `localStorage`（键名 `paperform-designer:db:v1`，导出常量 `LOCAL_DATA_STORAGE_KEY`），首次使用自动写入合成示例数据（3 个分类、3 个模板：员工入职登记表、设备日常巡检记录表、客户跟进回访登记表）。
 
 | 方法 | 签名 | 说明 |
 |---|---|---|
@@ -180,19 +180,51 @@ export const httpDataSource: DesignerDataSource = {
     "background": "#ffffff"
   },
   "elements": [                // 画布元素，坐标与宽高单位均为 mm
-    { "id": "text-title", "type": "text", "x": 15, "y": 12, "w": 180, "h": 9, "text": "员工入职登记表", "variant": "title", "style": { "fontSizePt": 16, "textAlign": "center" } },
-    { "id": "field-employeeName", "type": "field", "field": "employeeName", "x": 70, "y": 45, "w": 80, "h": 8 },
-    { "id": "divider-1", "type": "divider", "x": 15, "y": 40, "w": 180, "h": 2 }
+    {
+      "id": "text_title", "type": "text", "x": 15, "y": 13, "w": 180, "h": 11,
+      "text": "员工入职登记表",
+      "style": { "fontFamily": "宋体", "fontSizePt": 18, "fontWeight": "bold", "textAlign": "center" }
+    },
+    {
+      "id": "table_form", "type": "field", "field": "onboardingForm", "fieldType": "table",
+      "x": 15, "y": 26, "w": 180, "h": 256,
+      "style": { "fontFamily": "宋体", "fontSizePt": 10.5 }
+    }
   ],
   "fields": {                  // 字段定义，键为字段名
-    "employeeName": { "name": "employeeName", "describe": "员工姓名", "controlType": "text", "widget": "text", "editable": true, "required": true }
+    "onboardingForm": {        // 整张表单布局：12 列 × 20 行，单元格可合并、绑定字段或留作填写区
+      "name": "onboardingForm", "describe": "员工入职登记表",
+      "controlType": "table", "widget": "table", "editable": true,
+      "rows": 20, "cols": 12,
+      "colWidths": [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15],
+      "rowHeights": [12, 12, 12, 12, 12, 12, 12, 12, 12.5, 12.5, 12.5, 12.5, 12, 12.5, 12.5, 12.5, 13, 13, 13, 21.5],
+      "cells": [
+        { "row": 0, "col": 0, "text": "姓名", "readonly": true, "textAlign": "center", "verticalAlign": "middle" },
+        {
+          "row": 0, "col": 1, "colSpan": 3,
+          "controls": [{ "field": "employeeName", "widget": "text", "controlType": "text" }]
+        },
+        { "row": 0, "col": 10, "rowSpan": 4, "colSpan": 2, "text": "贴照片", "readonly": true, "textAlign": "center", "verticalAlign": "middle" }
+      ],
+      "bindings": [{ "row": 0, "col": 1, "colSpan": 3, "field": "employeeName", "code": "employeeName" }]
+    },
+    "employeeName": {
+      "name": "employeeName", "fieldId": 110, "describe": "姓名",
+      "controlType": "text", "widget": "text", "editable": true, "required": true
+    },
+    "languages": {
+      "name": "languages", "fieldId": 125, "describe": "语言能力",
+      "controlType": "checkGroup", "widget": "checkGroup",
+      "bindLabel": "国语|英语|日语|粤语|其它", "codes": ["mandarin", "english", "japanese", "cantonese", "other"],
+      "checkGroupNumber": 5, "checkMultiple": true, "editable": true
+    }
   },
   "logic": {
     "rules": [
       {
-        "id": "educationRule", "name": "学历提示", "enabled": true,
-        "when": { "field": "education", "op": "eq", "value": "本科" },
-        "then": [{ "action": "setValue", "field": "remark", "value": "请提供学位证" }]
+        "id": "referralRule", "name": "经人介绍渠道提示", "enabled": true,
+        "when": { "field": "channel", "op": "eq", "value": "referral" },
+        "then": [{ "action": "setValue", "field": "referrer", "value": "请填写介绍人" }]
       }
     ]
   }
@@ -201,7 +233,8 @@ export const httpDataSource: DesignerDataSource = {
 
 - `elements[].type`：`text`（静态文本/标题/分组标题）、`field`（绑定 `fields` 中的字段）、`divider`（分割线）。
 - 控件类型 `field.controlType`：`text`、`textarea`、`number`、`date`、`select`、`check`、`checkbox`、`checkGroup`、`table`、`image`、`barcode`、`qrcode`；`widget` 描述外观（如单行/多行/下拉）。
-- 表格字段通过 `cols`/`cells`/`bindings`/`colWidths`/`rowHeights` 描述结构并可在单元格内绑定其他字段。
+- 表格字段通过 `cols`/`cells`/`bindings`/`colWidths`/`rowHeights` 描述结构并可在单元格内绑定其他字段；内置 3 个示例模板均以整表表格还原纸质表单（合并单元格 + 单元格绑定字段）。
+- 单元格 `readonly: true` 表示静态文字；不设 `controls` 且非只读的单元格在书写模式下作为可填写的空白单元格（如工作经历、巡检结果等手写区域）。
 
 ## 目录结构
 

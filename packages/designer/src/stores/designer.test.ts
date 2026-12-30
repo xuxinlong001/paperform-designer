@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createLocalDataSource } from '../data/local'
+import { createLocalSeedData } from '../data/seed'
+import { buildCommonHeaderFieldDef } from '../utils/commonHeader'
 import { useDesignerStore } from './designer'
 
 function memoryStorage(): Storage {
@@ -87,7 +89,21 @@ describe('useDesignerStore', () => {
   })
 
   it('persists and resets common header module through the data source', async () => {
-    const ds = createLocalDataSource({ storage: memoryStorage() })
+    const seed = createLocalSeedData()
+    const template = seed.templates[0].templateJson
+    const headerDef = buildCommonHeaderFieldDef()
+    template.fields.CommonHeader = headerDef
+    template.elements.push({
+      id: 'table_header',
+      type: 'field',
+      field: 'CommonHeader',
+      fieldType: 'table',
+      x: 15,
+      y: 8,
+      w: 180,
+      h: 23
+    })
+    const ds = createLocalDataSource({ storage: memoryStorage(), seed })
     const store = useDesignerStore()
     store.configureDataSource(ds)
     await store.load(1)

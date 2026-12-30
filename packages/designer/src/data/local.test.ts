@@ -40,7 +40,7 @@ describe('createLocalDataSource', () => {
     const categories = await source.listCategories()
     expect(categories.map((c) => c.name)).toEqual(['人事行政', '设备管理', '客户服务'])
     const templates = await source.listTemplates()
-    expect(templates.map((t) => t.name)).toEqual(['员工入职登记表', '设备巡检记录表', '客户回访记录单'])
+    expect(templates.map((t) => t.name)).toEqual(['员工入职登记表', '设备日常巡检记录表', '客户跟进回访登记表'])
     const template = await source.loadTemplate(1)
     expect(template.templateJson.elements.length).toBeGreaterThan(0)
     const library = await source.loadFieldLibrary(1)
